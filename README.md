@@ -9,7 +9,7 @@ third-party runtime packages.
 
 ## Install locally
 
-The package metadata identifies the development candidate as `0.1.0.dev0`;
+The package metadata identifies the MVP acceptance candidate as `0.1.0`;
 this is not a published release. Python 3.11 is the qualified baseline.
 Build from a checkout using the locked development environment described in
 [docs/QUALITY-GATE.md](docs/QUALITY-GATE.md):
@@ -22,16 +22,18 @@ In a separate fresh Python 3.11 environment, install the resulting local wheel
 from its actual absolute path, without resolving dependencies:
 
 ```sh
-python3.11 -m venv /tmp/dragonpwr-runtime
-source /tmp/dragonpwr-runtime/bin/activate
-python -m pip install --no-index --no-deps /path/to/dist/dragonpwr_sim-0.1.0.dev0-py3-none-any.whl
-cd /tmp/dragonpwr-runtime
+runtime_dir="$(mktemp -d)"
+python3.11 -m venv "$runtime_dir/venv"
+source "$runtime_dir/venv/bin/activate"
+python -m pip install --no-index --no-deps /path/to/dist/dragonpwr_sim-0.1.0-py3-none-any.whl
+cd "$runtime_dir"
 python -I -m dragonpwr_sim --port 0
 ```
 
 Run outside the source checkout; isolated mode also prevents source-path
-shadowing of the installed package. Use the actual checkout path in the install command. The CLI prints its assigned
-IPv4 loopback address; Ctrl-C releases the listener. The package has no runtime
+shadowing of the installed package. Use the actual checkout path in the install
+command. The CLI prints its assigned IPv4 loopback address; Ctrl-C releases
+the listener. Do not substitute a real device address. The package has no runtime
 dependencies. Package version and synthetic firmware version are independent.
 See [docs/PACKAGING.md](docs/PACKAGING.md) for build and verification details.
 
@@ -81,24 +83,81 @@ are numeric zeros, not native measurements.
 
 ## Embed in a test
 
+Save the following example as quickstart.py outside the source checkout and
+run it in the installed runtime environment with `python -I quickstart.py`.
+It uses only the standard library and the simulator, obtains a real ephemeral
+loopback port, issues exactly two synthetic USB commands, and verifies state
+and audit evidence without replay. Run with assertions enabled (no -O).
+
+<!-- quickstart:begin -->
 ```python
+import json
+from contextlib import closing
+from http.client import HTTPConnection, RemoteDisconnected
+
 from dragonpwr_sim.device import Device
 from dragonpwr_sim.server import running_server
 
-fixture = Device(require_token=True)
+fixture = Device(require_token=True, meter_mode="zero")
+
+
+def request(port, method, path, payload=None):
+    headers = {
+        "Content-Type": "application/json",
+        "X-Dragon-Auth": "fixture-token-not-a-secret",
+    }
+    body = None if payload is None else json.dumps(payload).encode()
+    with closing(HTTPConnection("127.0.0.1", port, timeout=2)) as conn:
+        conn.request(method, path, body=body, headers=headers)
+        response = conn.getresponse()
+        assert response.status == 200, response.status
+        return json.loads(response.read())
+
+
 with running_server(fixture) as server:
-    address = f"127.0.0.1:{server.server_port}"
-    # Point the client under test at address, never a real device.
+    port = server.server_port
+    info = request(port, "GET", "/api/v2/info")
+    assert info["product"] == "dragonpwr"
+    initial = request(port, "GET", "/api/v2/state")
+    assert initial["outputs"]["usb1"] is False
+    assert initial["meter"]["status"] == "fresh"
+    assert initial["meter"]["power"] == 0
+
+    command = "/api/v2/command"
+    reply = request(port, "POST", command, {"output": "usb1", "on": True})
+    assert reply["outputs"]["usb1"] is True
+    assert request(port, "GET", "/api/v2/state")["outputs"]["usb1"] is True
+
+    # Simulate an applied command whose response is lost.
     with fixture.lock:
-        fixture.meter_mode = "negative"
-        fixture.command_mode = "disagree"
-    # Exercise the client, then inspect sanitized request events.
+        fixture.command_mode = "disconnect"
+    try:
+        request(port, "POST", command, {"output": "usb1", "on": False})
+    except RemoteDisconnected:
+        pass
+    else:
+        raise AssertionError("Expected synthetic response loss")
+
+    # Read back independently; never replay the ambiguous command.
+    assert request(port, "GET", "/api/v2/state")["outputs"]["usb1"] is False
+
     with fixture.lock:
         assert fixture.dropped_events == 0
-        assert not any(event.output == "mains" for event in fixture.events)
-        assert not any(event.method == "POST" and event.route != "/api/v2/command"
-                       for event in fixture.events)
+        posts = [
+            (e.route, e.output, e.on, e.authorized, e.outcome)
+            for e in fixture.events if e.method == "POST"
+        ]
+        assert posts == [
+            (command, "usb1", True, True, "accepted"),
+            (command, "usb1", False, True, "response lost"),
+        ]
+
+print("Consumer quickstart passed")
 ```
+<!-- quickstart:end -->
+
+Expected output: `Consumer quickstart passed`. No physical device, firmware
+checkout or private downstream plugin source is required.
 
 The context manager uses an ephemeral loopback port by default and shuts down
 the listener when the block exits, including on exceptions. The fixture can be
@@ -154,7 +213,9 @@ receipt; its PARTIAL status predates the later independent PASS report.
 The original code is licensed under [MIT](LICENSE). Repository guidance is in
 [AGENTS.md](AGENTS.md). M0 establishes the source foundation; MVP v0.1.0
 acceptance still requires the M1 work tracked by DPS-004 through DPS-008.
-No release or downstream plugin compatibility is claimed.
+No release or downstream plugin compatibility is claimed. See the
+[MVP acceptance record](docs/MVP-ACCEPTANCE.md) for the prerequisite evidence,
+remaining approval gates and known limitations.
 
 The standalone gate is documented in [docs/QUALITY-GATE.md](docs/QUALITY-GATE.md).
 The historical gate remains available in the exact R1 import commit for

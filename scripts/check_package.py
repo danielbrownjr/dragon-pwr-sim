@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0.dev0"
+VERSION = "0.1.0"
 NAME = "dragonpwr_sim"
 STEM = f"{NAME}-{VERSION}"
 PACKAGE_FILES = {
@@ -155,6 +155,20 @@ def verify_timeout_cleanup(workspace: Path) -> None:
     raise RuntimeError("Timed-out smoke descendant still listening")
 
 
+def verify_quickstart(workspace: Path, python: Path) -> None:
+    """Execute the exact documented consumer example using only the installed wheel."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    begin = "<!-- quickstart:begin -->\n```python\n"
+    end = "\n```\n<!-- quickstart:end -->"
+    require(readme.count(begin) == 1 and readme.count(end) == 1, "Quickstart markers missing")
+    _, _, remainder = readme.partition(begin)
+    example, marker, _ = remainder.partition(end)
+    require(bool(marker and example.strip()), "Empty or malformed README quickstart")
+    script = workspace / "quickstart.py"
+    script.write_text(example + "\n", encoding="utf-8")
+    run_smoke([str(python), "-I", str(script)], workspace)
+
+
 def install_and_smoke(workspace: Path, wheel: Path) -> None:
     """Install only the local wheel and test with isolated import paths."""
     environment = workspace / "runtime"
@@ -165,6 +179,7 @@ def install_and_smoke(workspace: Path, wheel: Path) -> None:
         cwd=workspace, check=True, timeout=60,
     )
     run_smoke([str(python), "-I", str(ROOT / "scripts/smoke_installed.py")], workspace)
+    verify_quickstart(workspace, python)
     subprocess.run([str(python), "-I", "-m", "pip", "check"],
                    cwd=workspace, check=True, timeout=30)
 

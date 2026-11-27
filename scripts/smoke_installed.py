@@ -18,7 +18,7 @@ from dragonpwr_sim.device import Device
 from dragonpwr_sim.server import running_server
 
 LOOPBACK = "127.0.0.1"
-VERSION = "0.1.0.dev0"
+VERSION = "0.1.0"
 
 
 def require(condition: bool, message: str) -> None:
