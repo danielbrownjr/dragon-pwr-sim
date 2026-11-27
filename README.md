@@ -76,6 +76,8 @@ The simulator deliberately refuses all mains commands and other mutation
 routes, recording attempts instead of modeling their effects. It models V2
 ordinary USB rejection as HTTP 500, consistent with the portal error path.
 `GET /update_ele_data` returns compatibility zeros as a negative control.
+`auto_poweroff` and `countdown` are JSON strings `"0"`; meter placeholders
+are numeric zeros, not native measurements.
 
 ## Embed in a test
 
@@ -117,6 +119,9 @@ holds 1024 events; a nonzero `dropped_events` invalidates a complete-request
 negative assertion. Inspect it only after the relevant request sequence ends.
 
 ## Source and fidelity boundaries
+
+See [the MVP API contract and fidelity matrix](docs/API-CONTRACT.md) for
+pinned source references, supported wire behavior and deliberate refusals.
 
 Reference: [DragonPWR API at f87ee2bc](https://github.com/danielbrownjr/DragonPWR/blob/f87ee2bc5e20eca00be717658f8131fc6b2a5784/docs/API.md),
 with `components/dp_portal/dp_portal.c` and `dp_meter_json.c` at the same revision.
