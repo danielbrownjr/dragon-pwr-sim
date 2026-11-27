@@ -7,6 +7,32 @@ and MVP scope independently. It is not a plugin package, firmware emulator or
 deployable power controller. Python 3.11 is the supported baseline, with no
 third-party runtime packages.
 
+## Install locally
+
+The package metadata identifies the development candidate as `0.1.0.dev0`;
+this is not a published release. Python 3.11 is the qualified baseline.
+Build from a checkout using the locked development environment described in
+[docs/QUALITY-GATE.md](docs/QUALITY-GATE.md):
+
+```sh
+python -m build --no-isolation
+```
+
+In a separate fresh Python 3.11 environment, install the resulting local wheel
+from its actual absolute path, without resolving dependencies:
+
+```sh
+python3.11 -m venv /tmp/dragonpwr-runtime
+source /tmp/dragonpwr-runtime/bin/activate
+python -m pip install --no-index --no-deps /path/to/dist/dragonpwr_sim-0.1.0.dev0-py3-none-any.whl
+python -m dragonpwr_sim --port 0
+```
+
+Use the actual checkout path in the install command. The CLI prints its assigned
+IPv4 loopback address; Ctrl-C releases the listener. The package has no runtime
+dependencies. Package version and synthetic firmware version are independent.
+See [docs/PACKAGING.md](docs/PACKAGING.md) for build and verification details.
+
 ## Run locally
 
 From this directory, with Python 3.11 installed:
@@ -70,7 +96,9 @@ with running_server(fixture) as server:
                        for event in fixture.events)
 ```
 
-The fixture can be changed directly by the test process under `fixture.lock`.
+The context manager uses an ephemeral loopback port by default and shuts down
+the listener when the block exits, including on exceptions. The fixture can be
+changed directly by the test process under `fixture.lock`.
 There is no remote scenario administration endpoint. `online=False` closes
 requests without returning a response; restore `online=True` for recovery.
 `reboot(usb_on=False)` advances the boot identifier while retaining device

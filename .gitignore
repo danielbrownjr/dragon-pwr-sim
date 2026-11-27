@@ -14,3 +14,8 @@ htmlcov/
 # Transient local evidence and logs
 evidence/
 *.log
+
+# Local package build outputs
+/build/
+/dist/
+*.egg-info/
