@@ -211,8 +211,9 @@ FAIL report, pinned firmware contract and deliberate fidelity limits.
 receipt; its PARTIAL status predates the later independent PASS report.
 
 The original code is licensed under [MIT](LICENSE). Repository guidance is in
-[AGENTS.md](AGENTS.md). M0 establishes the source foundation; MVP v0.1.0
-acceptance still requires the M1 work tracked by DPS-004 through DPS-008.
+[AGENTS.md](AGENTS.md). M0 and DPS-004 through DPS-007 establish the accepted MVP foundation.
+The DPS-008 acceptance decision and verification evidence are recorded in
+[issue #8](https://github.com/danielbrownjr/dragon-pwr-sim/issues/8).
 No release or downstream plugin compatibility is claimed. See the
 [MVP acceptance record](docs/MVP-ACCEPTANCE.md) for the prerequisite evidence,
 remaining approval gates and known limitations.
