@@ -39,7 +39,9 @@ class SimulatorServer(ThreadingHTTPServer):
             self._requests.add(connection)
         return connection, address
 
-    def shutdown_request(self, request: socket.socket) -> None:
+    def shutdown_request(self, request: socket.socket | tuple[bytes, socket.socket]) -> None:
+        if not isinstance(request, socket.socket):
+            raise TypeError("TCP simulator requires a socket")
         with self._requests_lock:
             self._requests.discard(request)
         super().shutdown_request(request)

@@ -148,7 +148,10 @@ class ServerLifecycleTests(unittest.TestCase):
             connection.request("GET", STATE)
             response = connection.getresponse()
             self.assertEqual(response.status, 200)
-            return json.loads(response.read())
+            payload = json.loads(response.read())
+            if not isinstance(payload, dict):
+                raise AssertionError("Expected state object")
+            return payload
         finally:
             connection.close()
 
