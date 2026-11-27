@@ -11,8 +11,9 @@ with the archive's dragonpwr-simulator/ directory mapped to the repository root.
 [R1-SHA256SUMS](../R1-SHA256SUMS) records the SHA-256 of every imported file.
 The manifest describes that exact import commit. The later README reconciliation
 is intentional; its original bytes remain available in the root commit.
-All runtime modules, tests, scripts/check.sh and VERIFICATION.md retain their
-qualified R1 contents.
+At M0 completion, all runtime modules, original tests, scripts/check.sh and
+VERIFICATION.md retained their qualified R1 contents. DPS-007 subsequently
+replaced the active gate; the original script remains in the exact root commit.
 
 - [Accepted R1 archive](https://drive.google.com/file/d/1HF4PlElwvtJjMfQuPG-56LK06KNNmIuz/view):
   16,188 bytes; SHA-256 b778cbac7d1d1b65e8419ce32970a60a75757630e53161490180a84882b57ae3.
@@ -59,7 +60,8 @@ contract is a behavioral reference, not an imported implementation dependency.
 A subsequent documentation-only commit reconciles README's downstream-specific
 purpose, interpreter wording, embedding example and next-step assumptions.
 Bespok3D is a prospective consumer, not the governing project or MVP prerequisite.
-README also identifies current acceptance and the temporary historical gate.
+At M0 completion README identified acceptance and the temporary historical gate.
+DPS-007 subsequently updated README to describe the standalone gate.
 These documentation changes do not alter the qualified runtime or tests.
 VERIFICATION.md remains the original historical R1 PARTIAL receipt; the linked
 later independent PASS report supplies the completed requalification evidence.
@@ -85,19 +87,21 @@ follows from fixture qualification.
 
 ## Historical tooling and remaining work
 
-[scripts/check.sh](../scripts/check.sh) is preserved byte-for-byte. It uses
-B3D_TOOLING only to reproduce the historical qualification, not as the intended
-permanent runtime or development dependency. The shared tooling is not vendored,
-installed, resolved or changed by repository adoption.
+The [historical scripts/check.sh](https://github.com/danielbrownjr/dragon-pwr-sim/blob/59b08b26581e3967d619514933924b6774c68e75/scripts/check.sh)
+is preserved byte-for-byte in the exact R1 import. It uses B3D_TOOLING only to
+reproduce the historical qualification. DPS-007 replaces the active script
+with a repository-owned gate; see [QUALITY-GATE.md](QUALITY-GATE.md).
+The shared tooling was not vendored or changed by repository adoption.
 
 Historical [shared gate archive](https://drive.google.com/file/d/1vrj9mEUUIOKS6HFGrSFln0mW-4jgMwpk/view):
 89,794 bytes; snapshot 5e3396caf698f165ad15228c49561a32280a20a0;
 SHA-256 39acdeda59620178976f5121bba8fa8a1a0629884178cf17b97d70cc34ed5ab0.
-F04 remains deferred: lower-bound tooling dependencies and the retained
-pytest-asyncio unset-loop-scope warning do not become a reproducible standalone
-gate by importing this source.
+At M0 completion F04 remained deferred: the lower-bound tooling dependencies
+and pytest-asyncio warning persisted in the historical receipt. DPS-007 addresses
+both in the active standalone environment without changing that receipt.
 
-[DPS-007](https://github.com/danielbrownjr/dragon-pwr-sim/issues/7) owns the future
-repository-owned gate, reviewed lock and standalone CI. No workflows, packaging,
+[DPS-007](https://github.com/danielbrownjr/dragon-pwr-sim/issues/7) owns the
+repository-owned gate, reviewed lock and standalone CI. The original manifest
+checks the exact root import, not the later README or gate replacements. No workflows, packaging,
 publishing or runtime features are added by M0 adoption. Subsequent work requires
 its own authorized scope. M0 completion is not permission to begin M1.

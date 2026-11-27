@@ -39,3 +39,23 @@ class QualityGateTests(unittest.TestCase):
                 ["bash", str(ROOT / "scripts/check.sh")], env=env, check=False,
             )
             self.assertEqual(result.returncode, 23)
+
+    def test_shellcheck_uses_selected_environment(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            selected = root / "selected"
+            selected.mkdir()
+            fake = selected / "python"
+            fake.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            fake.chmod(0o700)
+            locked = selected / "shellcheck"
+            locked.write_text("#!/bin/sh\nexit 29\n", encoding="utf-8")
+            locked.chmod(0o700)
+            ambient = root / "shellcheck"
+            ambient.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            ambient.chmod(0o700)
+            env = {**os.environ, "PYTHON": str(fake), "PATH": f"{root}:{os.environ['PATH']}"}
+            result = subprocess.run(
+                ["bash", str(ROOT / "scripts/check.sh")], env=env, check=False,
+            )
+            self.assertEqual(result.returncode, 29)
