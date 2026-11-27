@@ -1,9 +1,11 @@
 # DragonPWR loopback simulator
 
-Standalone test fixture for native DragonPWR integration into Bespok3D Panda PWR.
-This is original fixture code, not a copy of the upstream plugin. It is not a
-plugin package, firmware emulator, or deployable power controller. No runtime
-packages are required. Python 3.11 is the intended Bespok3D test interpreter.
+Standalone deterministic fixture for testing the native DragonPWR HTTP API.
+Integration authors can use the CLI or import the fixture into their own tests.
+Bespok3D Panda PWR is one prospective consumer. This project owns its architecture
+and MVP scope independently. It is not a plugin package, firmware emulator or
+deployable power controller. Python 3.11 is the supported baseline, with no
+third-party runtime packages.
 
 ## Run locally
 
@@ -56,11 +58,11 @@ from dragonpwr_sim.server import running_server
 fixture = Device(require_token=True)
 with running_server(fixture) as server:
     address = f"127.0.0.1:{server.server_port}"
-    # Point the plugin under test at address, never a real device.
+    # Point the client under test at address, never a real device.
     with fixture.lock:
         fixture.meter_mode = "negative"
         fixture.command_mode = "disagree"
-    # Exercise the plugin, then inspect sanitized request events.
+    # Exercise the client, then inspect sanitized request events.
     with fixture.lock:
         assert fixture.dropped_events == 0
         assert not any(event.output == "mains" for event in fixture.events)
@@ -99,6 +101,24 @@ stock mutation or actual mains/experimental switching. It has no outbound
 HTTP client or device interface. It is not a security boundary against other
 processes running on the same host; run in an isolated test workspace.
 
-Next: adapt this fixture to Mauker's upstream test conventions after the
-approved 0.0.10 baseline and contribution/source-import arrangement exist.
-These tests verify the fixture itself, not the plugin's integration.
+## Qualification and project status
+
+The exact R1 archive passed independent CPython 3.11 qualification and was
+accepted in [DPS-002](https://github.com/danielbrownjr/dragon-pwr-sim/issues/2).
+[Source adoption and qualification provenance](docs/ADOPTION.md) records the
+exact import commit, archive/member hashes, independent PASS report, original
+FAIL report, pinned firmware contract and deliberate fidelity limits.
+[VERIFICATION.md](VERIFICATION.md) is the preserved historical R1 remediation
+receipt; its PARTIAL status predates the later independent PASS report.
+
+The original code is licensed under [MIT](LICENSE). Repository guidance is in
+[AGENTS.md](AGENTS.md). M0 establishes the source foundation; MVP v0.1.0
+acceptance still requires the M1 work tracked by DPS-004 through DPS-008.
+No release or downstream plugin compatibility is claimed.
+
+`scripts/check.sh` remains the unchanged historical qualification entry point.
+It requires the separately supplied historical shared tooling via B3D_TOOLING.
+That infrastructure is temporary, not a permanent simulator dependency.
+[DPS-007](https://github.com/danielbrownjr/dragon-pwr-sim/issues/7) owns the future
+standalone gate, reproducible tooling and CI. No standalone CI acceptance is
+claimed here. Future consumer integrations are separate authorized work.
