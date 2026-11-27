@@ -1,0 +1,16 @@
+# Local Python tools and generated test output
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.cache/
+.coverage
+htmlcov/
+
+# Transient local evidence and logs
+evidence/
+*.log
