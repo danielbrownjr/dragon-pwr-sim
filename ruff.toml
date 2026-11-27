@@ -1,0 +1,20 @@
+target-version = "py311"
+line-length = 100
+
+[lint]
+select = ["E", "W", "F", "I", "N", "UP", "C901", "PLR", "PLW", "PLE"]
+
+[lint.isort]
+known-first-party = ["dragonpwr_sim"]
+
+[lint.mccabe]
+max-complexity = 8
+
+[lint.pylint]
+max-statements = 20
+max-nested-blocks = 3
+max-branches = 8
+max-returns = 4
+
+[lint.per-file-ignores]
+"tests/**" = ["PLR2004"]
