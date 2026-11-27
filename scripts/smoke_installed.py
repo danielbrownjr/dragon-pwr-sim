@@ -93,8 +93,10 @@ def smoke_cli() -> None:
 def main() -> None:
     """Verify that imports come from the new runtime environment."""
     origin = dragonpwr_sim.__file__
-    require(origin is not None and Path(origin).resolve().is_relative_to(Path(sys.prefix).resolve()),
-            "Package was not imported from the installed runtime environment")
+    require(
+        origin is not None and Path(origin).resolve().is_relative_to(Path(sys.prefix).resolve()),
+        "Package was not imported from the installed runtime environment",
+    )
     distribution = importlib.metadata.distribution("dragonpwr-sim")
     require(distribution.version == VERSION, "Unexpected installed version")
     require(not distribution.requires, "Unexpected installed runtime dependencies")

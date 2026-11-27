@@ -47,7 +47,8 @@ def inspect_wheel(wheel: Path) -> None:
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
         require(len(names) == len(set(names)), "Duplicate wheel members")
-        require(set(names) == expected, f"Unexpected wheel members: {sorted(set(names) ^ expected)}")
+        require(set(names) == expected,
+                f"Unexpected wheel members: {sorted(set(names) ^ expected)}")
         require(archive.testzip() is None, "Wheel CRC failure")
         check_metadata(archive.read(f"{DIST_INFO}/METADATA"))
         for name in PACKAGE_FILES:
@@ -90,7 +91,8 @@ def inspect_sdist(sdist: Path) -> None:
     }
     with tarfile.open(sdist, "r:gz") as archive:
         files = source_members(archive)
-        require(set(files) == expected, f"Unexpected sdist members: {sorted(set(files) ^ expected)}")
+        require(set(files) == expected,
+                f"Unexpected sdist members: {sorted(set(files) ^ expected)}")
         for name in SOURCE_FILES:
             raw = read_member(archive, files[name])
             require(raw == (ROOT / name).read_bytes(), f"Changed sdist file: {name}")
