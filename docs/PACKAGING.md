@@ -1,7 +1,7 @@
 # Local distribution
 
 DPS-004 makes the simulator installable without changing the qualified fixture
-API. The development version 0.1.0.dev0 is a pre-MVP candidate, not a release.
+API. Version 0.1.0 is the MVP acceptance candidate, not a published release.
 The synthetic firmware identity is unchanged and independent of package version.
 
 Python 3.11 is the supported and tested baseline. Build dependencies are
@@ -21,7 +21,8 @@ distribution and a wheel from it, checks exact archive membership, compares
 the packaged source bytes and validates the metadata. It installs the wheel
 without network dependency resolution into a fresh runtime environment, runs
 the installed module and embedded fixture from outside the checkout, checks
-loopback HTTP identity, and verifies listener cleanup. The smoke process group
+loopback HTTP identity, and verifies listener cleanup. It also executes the
+exact README consumer quickstart in the installed runtime environment. The smoke process group
 is terminated on timeout or failure; a synthetic grandchild-listener negative
 control verifies timeout cleanup. Temporary verification
 outputs are removed; the separate build command retains dist/ for local use.
