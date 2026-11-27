@@ -121,9 +121,12 @@ class MvpContractTests(HttpFixture):
                 status, legacy = self.request("GET", "/update_ele_data")
                 self.assertEqual(status, 200)
                 self.assertEqual(set(legacy), LEGACY_KEYS)
-                for field in LEGACY_KEYS - {"power_state", "usb_state"}:
+                for field in ("countdown_state", "voltage", "current", "power", "ele"):
                     self.assertIs(type(legacy[field]), int)
                     self.assertEqual(legacy[field], 0)
+                for field in ("auto_poweroff", "countdown"):
+                    self.assertIs(type(legacy[field]), str)
+                    self.assertEqual(legacy[field], "0")
                 expected = 1 if profile == "v1" else None
                 self.assertEqual(legacy["power_state"], expected)
                 self.assertEqual(legacy["usb_state"], expected)
@@ -188,6 +191,38 @@ class MvpContractTests(HttpFixture):
         self.device.require_token = True
         for profile in PROFILES:
             self.assert_refused_routes(profile)
+
+    def assert_representative_refusals(self, headers: dict[str, str]) -> None:
+        requests = (
+            ("/set", b"power=0&usb=1"),
+            ("/api/v2/token", b'{"token":"synthetic-new-token"}'),
+            ("/api/v2/restart", b'{}'),
+            ("/api/v2/boot-inactive", b'{}'),
+            ("/api/v2/factory-reset?confirm=factory-reset", b'{}'),
+            ("/api/v2/experimental/power", b'{"on":true,"duration_ms":1000}'),
+            ("/api/v2/experimental/gpio7", b'{"level":1,"duration_ms":250}'),
+        )
+        before = self.state()
+        for route, body in requests:
+            with self.subTest(profile=self.device.profile, route=route, headers=headers):
+                content_type = (
+                    "application/x-www-form-urlencoded" if route == "/set" else "application/json"
+                )
+                request_headers = {**headers, "Content-Type": content_type}
+                request_headers["X-Dragon-Lab-Confirm"] = "GPIO7-HUMAN-MONITORED"
+                status, _ = self.request("POST", route, body, request_headers)
+                self.assertEqual(status, 404)
+                self.assertEqual(self.state(), before)
+                self.assertFalse(self.device.usb_on)
+
+    def test_representative_mutation_refusals(self) -> None:
+        for profile in PROFILES:
+            self.device.profile = profile
+            for require_token in (False, True):
+                self.device.require_token = require_token
+                token = TOKEN if require_token else "web"
+                for header in ("X-Dragon-Auth", "X-DragonBreath-Auth"):
+                    self.assert_representative_refusals({header: token})
 
     def test_http_audit_sanitization(self) -> None:
         self.device.require_token = True

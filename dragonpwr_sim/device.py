@@ -78,7 +78,7 @@ class Device:
     def legacy(self) -> dict[str, object]:
         """Compatibility trap: these zeros are not meter observations."""
         is_v1 = self.profile == 'v1'
-        return {'countdown_state': 0, 'auto_poweroff': 0, 'countdown': 0,
+        return {'countdown_state': 0, 'auto_poweroff': '0', 'countdown': '0',
                 'voltage': 0, 'current': 0, 'power': 0, 'ele': 0,
                 'power_state': 1 if is_v1 else None,
                 'usb_state': int(self.usb_on) if is_v1 else None}

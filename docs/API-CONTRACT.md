@@ -27,7 +27,7 @@ No new hardware observations or physical measurements are claimed.
 | V2-lab | experimental_power, polling | Advertises lab capability, never performs lab mutation |
 | Meter | Nullable fields, signed power, reasons, raw only when fresh | Seven explicit synthetic modes; no calibration or sampling |
 | POST /api/v2/command | Auth; string output and boolean on; state on success | V1 USB1 only; V2 USB1 returns 500; all valid mains commands 403 |
-| GET /update_ele_data | Compatibility zeros, numeric V1 states, null V2 states | Read-only negative control; zeros are not measurements |
+| GET /update_ele_data | Numeric compatibility zeros except auto_poweroff and countdown, which are strings; numeric V1 states, null V2 states | Read-only negative control; zeros are not measurements |
 | POST /set | Stock mutation | Deliberately refused, 404 |
 | Token, restart, inactive boot, factory reset | Authenticated maintenance | Deliberately refused, 404 |
 | Experimental power and GPIO7 | Lab-only firmware commands | Deliberately refused, 404 |
@@ -114,4 +114,7 @@ production switching is claimed. This is not a host security boundary.
 
 Existing tests remain intact. tests/test_mvp_contract.py adds literal
 HTTP shape, telemetry, authorization, refusal and actual HTTP audit
-eviction assertions. Runtime source and firmware remain unchanged.
+eviction assertions, including representative refused mutations across both auth
+tiers and header aliases. DPS005-01 corrects two legacy response literals to
+match the pinned source. The original R1 import remains preserved in Git;
+no other runtime behavior or firmware source changes.

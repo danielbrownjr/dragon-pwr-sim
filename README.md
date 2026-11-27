@@ -76,6 +76,8 @@ The simulator deliberately refuses all mains commands and other mutation
 routes, recording attempts instead of modeling their effects. It models V2
 ordinary USB rejection as HTTP 500, consistent with the portal error path.
 `GET /update_ele_data` returns compatibility zeros as a negative control.
+`auto_poweroff` and `countdown` are JSON strings `"0"`; meter placeholders
+are numeric zeros, not native measurements.
 
 ## Embed in a test
 
