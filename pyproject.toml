@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools==79.0.1", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dragonpwr-sim"
+version = "0.1.0.dev0"
+description = "Deterministic loopback fixture for the native DragonPWR HTTP API"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[tool.setuptools]
+packages = ["dragonpwr_sim"]
+include-package-data = false

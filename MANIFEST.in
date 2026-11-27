@@ -1,0 +1,6 @@
+global-exclude *
+include LICENSE README.md pyproject.toml MANIFEST.in
+include dragonpwr_sim/__init__.py dragonpwr_sim/__main__.py
+include dragonpwr_sim/device.py dragonpwr_sim/fixtures.py dragonpwr_sim/server.py
+include dragonpwr_sim.egg-info/PKG-INFO dragonpwr_sim.egg-info/SOURCES.txt
+include dragonpwr_sim.egg-info/dependency_links.txt dragonpwr_sim.egg-info/top_level.txt

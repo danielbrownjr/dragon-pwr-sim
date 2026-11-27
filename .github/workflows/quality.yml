@@ -39,3 +39,8 @@ jobs:
           python -m pytest --version
           shellcheck --version
           PYTHON="$(command -v python)" bash scripts/check.sh
+      - name: Verify local package
+        shell: bash
+        run: |
+          source "$RUNNER_TEMP/quality-venv/bin/activate"
+          python scripts/check_package.py
