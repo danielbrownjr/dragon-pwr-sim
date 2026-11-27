@@ -107,7 +107,9 @@ class MvpContractTests(HttpFixture):
         modes: tuple[MeterMode, ...] = ("stale", "invalid", "unavailable")
         for mode in modes:
             with self.subTest(mode=mode):
-                reasons = dict.fromkeys(("voltage", "current", "power", "frequency"), mode)
+                reasons: dict[str, str] = dict.fromkeys(
+                    ("voltage", "current", "power", "frequency"), mode
+                )
                 self.assert_meter(mode, mode, (None, None, None, None), reasons)
 
     def test_legacy_zero_trap(self) -> None:
@@ -127,7 +129,7 @@ class MvpContractTests(HttpFixture):
                 self.assertEqual(legacy["usb_state"], expected)
 
     def test_header_priority_matrix(self) -> None:
-        cases = (
+        cases: tuple[tuple[dict[str, str], int], ...] = (
             ({"X-Dragon-Auth": "x" * 64, "X-DragonBreath-Auth": TOKEN}, 403),
             ({"X-Dragon-Auth": "x" * 65, "X-DragonBreath-Auth": TOKEN}, 200),
             ({"X-Dragon-Auth": TOKEN, "X-DragonBreath-Auth": "wrong"}, 200),
