@@ -4,7 +4,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-TEXT_SUFFIXES = {".py", ".md", ".txt", ".toml", ".ini", ".json", ".sh", ".yaml", ".yml", ".in", ".lock"}
+TEXT_SUFFIXES = {
+    ".py", ".md", ".txt", ".toml", ".ini", ".json", ".sh", ".yaml", ".yml", ".in", ".lock",
+}
 TEXT_NAMES = {"LICENSE", "NOTICE", ".gitignore", ".gitattributes", "Makefile", "R1-SHA256SUMS"}
 FORBIDDEN = {chr(0x2013), chr(0x2014)}
 

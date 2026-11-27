@@ -116,9 +116,8 @@ The original code is licensed under [MIT](LICENSE). Repository guidance is in
 acceptance still requires the M1 work tracked by DPS-004 through DPS-008.
 No release or downstream plugin compatibility is claimed.
 
-`scripts/check.sh` remains the unchanged historical qualification entry point.
-It requires the separately supplied historical shared tooling via B3D_TOOLING.
-That infrastructure is temporary, not a permanent simulator dependency.
-[DPS-007](https://github.com/danielbrownjr/dragon-pwr-sim/issues/7) owns the future
-standalone gate, reproducible tooling and CI. No standalone CI acceptance is
-claimed here. Future consumer integrations are separate authorized work.
+The standalone gate is documented in [docs/QUALITY-GATE.md](docs/QUALITY-GATE.md).
+The historical gate remains available in the exact R1 import commit for
+reproducing the original qualification only. The active gate uses a repository
+owned dependency lock and does not require external shared tooling.
+Future consumer integrations are separate authorized work.

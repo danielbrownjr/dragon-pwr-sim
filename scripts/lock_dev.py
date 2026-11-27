@@ -45,11 +45,12 @@ def render(pins: dict[str, str], wheelhouse: Path) -> list[str]:
 
 def main() -> None:
     """Write lock content to stdout; callers retain and verify it."""
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    if len(args) != 1:
         raise SystemExit("Usage: python scripts/lock_dev.py WHEELHOUSE")
     pins = read_pins(Path("requirements-dev.in"))
     print("# CPython 3.11, Linux x86_64; binary wheels only.")
-    print("\n".join(render(pins, Path(sys.argv[1]))))
+    print("\n".join(render(pins, Path(args[0]))))
 
 
 if __name__ == "__main__":
