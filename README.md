@@ -25,10 +25,12 @@ from its actual absolute path, without resolving dependencies:
 python3.11 -m venv /tmp/dragonpwr-runtime
 source /tmp/dragonpwr-runtime/bin/activate
 python -m pip install --no-index --no-deps /path/to/dist/dragonpwr_sim-0.1.0.dev0-py3-none-any.whl
-python -m dragonpwr_sim --port 0
+cd /tmp/dragonpwr-runtime
+python -I -m dragonpwr_sim --port 0
 ```
 
-Use the actual checkout path in the install command. The CLI prints its assigned
+Run outside the source checkout; isolated mode also prevents source-path
+shadowing of the installed package. Use the actual checkout path in the install command. The CLI prints its assigned
 IPv4 loopback address; Ctrl-C releases the listener. The package has no runtime
 dependencies. Package version and synthetic firmware version are independent.
 See [docs/PACKAGING.md](docs/PACKAGING.md) for build and verification details.

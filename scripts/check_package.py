@@ -1,11 +1,16 @@
 """Build and inspect the local distributions, then exercise an installed wheel."""
 
+import contextlib
 import email
 import hashlib
+import os
+import signal
+import socket
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -106,6 +111,50 @@ def digest(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def run_smoke(command: list[str], workspace: Path, *, timeout: float = 30) -> None:
+    """Own the smoke process group so timeout or failure cannot strand its CLI."""
+    with subprocess.Popen(command, cwd=workspace, start_new_session=True) as process:
+        try:
+            status = process.wait(timeout=timeout)
+            if status:
+                raise subprocess.CalledProcessError(status, command)
+        except BaseException:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            process.wait(timeout=5)
+            raise
+
+
+def verify_timeout_cleanup(workspace: Path) -> None:
+    """A timed-out parent must not leave its synthetic grandchild listening."""
+    port_file = workspace / "timeout-probe-port"
+    child = (
+        "import socket, sys, threading; from pathlib import Path; "
+        "s = socket.socket(); s.bind(('127.0.0.1', 0)); s.listen(); "
+        "Path(sys.argv[1]).write_text(str(s.getsockname()[1])); "
+        "threading.Event().wait()"
+    )
+    parent = "import subprocess, sys; subprocess.run(sys.argv[1:], check=True)"
+    command = [sys.executable, "-I", "-c", parent,
+               sys.executable, "-I", "-c", child, str(port_file)]
+    try:
+        run_smoke(command, workspace, timeout=3)
+    except subprocess.TimeoutExpired:
+        pass
+    else:
+        raise RuntimeError("Timeout cleanup negative control did not time out")
+    port = int(port_file.read_text(encoding="utf-8"))
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.settimeout(0.2)
+            if probe.connect_ex(("127.0.0.1", port)) != 0:
+                print("Process-group timeout cleanup passed", flush=True)
+                return
+        time.sleep(0.05)
+    raise RuntimeError("Timed-out smoke descendant still listening")
+
+
 def install_and_smoke(workspace: Path, wheel: Path) -> None:
     """Install only the local wheel and test with isolated import paths."""
     environment = workspace / "runtime"
@@ -115,10 +164,7 @@ def install_and_smoke(workspace: Path, wheel: Path) -> None:
         [str(python), "-I", "-m", "pip", "install", "--no-index", "--no-deps", str(wheel)],
         cwd=workspace, check=True, timeout=60,
     )
-    subprocess.run(
-        [str(python), "-I", str(ROOT / "scripts/smoke_installed.py")],
-        cwd=workspace, check=True, timeout=30,
-    )
+    run_smoke([str(python), "-I", str(ROOT / "scripts/smoke_installed.py")], workspace)
     subprocess.run([str(python), "-I", "-m", "pip", "check"],
                    cwd=workspace, check=True, timeout=30)
 
@@ -140,6 +186,7 @@ def main() -> None:
         inspect_wheel(wheel)
         for path in (sdist, wheel):
             print(f"Artifact SHA-256 {digest(path)}  {path.name}", flush=True)
+        verify_timeout_cleanup(workspace)
         install_and_smoke(workspace, wheel)
     print("Package verification passed", flush=True)
 

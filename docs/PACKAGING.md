@@ -21,7 +21,9 @@ distribution and a wheel from it, checks exact archive membership, compares
 the packaged source bytes and validates the metadata. It installs the wheel
 without network dependency resolution into a fresh runtime environment, runs
 the installed module and embedded fixture from outside the checkout, checks
-loopback HTTP identity, and verifies listener cleanup. Temporary verification
+loopback HTTP identity, and verifies listener cleanup. The smoke process group
+is terminated on timeout or failure; a synthetic grandchild-listener negative
+control verifies timeout cleanup. Temporary verification
 outputs are removed; the separate build command retains dist/ for local use.
 The source distribution intentionally includes only the runtime source,
 build metadata, README and license (plus generated distribution metadata).
