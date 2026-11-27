@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+import socket
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 from urllib.parse import urlsplit
 
 from dragonpwr_sim.device import SYNTHETIC_TOKEN, Device, RequestEvent
@@ -22,12 +23,33 @@ ROUTES = frozenset(('/api/v2/info', '/api/v2/state', '/api/v2/command', '/update
 
 
 class SimulatorServer(ThreadingHTTPServer):
-    daemon_threads = True
+    daemon_threads = False
+    block_on_close = True
 
     def __init__(self, device: Device, port: int = 0) -> None:
         self.device = device
         self.stop = Event()
+        self._requests: set[socket.socket] = set()
+        self._requests_lock = Lock()
         super().__init__(('127.0.0.1', port), Handler)
+
+    def get_request(self) -> tuple[socket.socket, tuple[str, int]]:
+        connection, address = super().get_request()
+        with self._requests_lock:
+            self._requests.add(connection)
+        return connection, address
+
+    def shutdown_request(self, request: socket.socket) -> None:
+        with self._requests_lock:
+            self._requests.discard(request)
+        super().shutdown_request(request)
+
+    def interrupt_requests(self) -> None:
+        """Wake active socket reads/writes after the accept loop stops."""
+        with self._requests_lock:
+            for connection in self._requests:
+                with suppress(OSError):
+                    connection.shutdown(socket.SHUT_RDWR)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -126,12 +148,13 @@ class Handler(BaseHTTPRequestHandler):
 def running_server(device: Device, port: int = 0) -> Iterator[SimulatorServer]:
     """Tests get an ephemeral port and deterministic shutdown."""
     server = SimulatorServer(device, port)
-    worker = Thread(target=server.serve_forever, kwargs={'poll_interval': 0.02}, daemon=True)
+    worker = Thread(target=server.serve_forever, kwargs={'poll_interval': 0.02})
     worker.start()
     try:
         yield server
     finally:
         server.stop.set()
         server.shutdown()
-        worker.join(timeout=3)
+        worker.join()
+        server.interrupt_requests()
         server.server_close()
