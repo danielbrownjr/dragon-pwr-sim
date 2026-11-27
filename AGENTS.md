@@ -18,7 +18,7 @@
 ## Engineering and verification
 
 - Use meaningful names, focused functions and clear state/HTTP/fixture separation. Rule Zero: no em or en dashes in authored text. No unsolicited AI attribution, session identifiers, or invented provenance.
-- Establish the repository-owned quality gate during DPS-007: Python 3.11, Ruff, mypy, pytest, unittest, Shellcheck and Rule Zero. Pin development/build tools and CI actions; require the applicable checks and inspect exact-head CI logs, annotations and runtime warnings. Never treat a skipped check as passed.
+- Use the repository-owned quality gate described in docs/QUALITY-GATE.md: Python 3.11, Ruff, mypy, pytest, unittest, Shellcheck and Rule Zero. Pin development/build tools and CI actions; require the applicable checks and inspect exact-head CI logs, annotations and runtime warnings. Never treat a skipped check as passed.
 - Test observable HTTP behavior with independent assertions, including auth selection, USB refusal, fault recovery, bounded audit and loopback safety. Independent review is read-only/report-only; one initial review and at most one focused re-review unless material blockers justify more. Record artifact hash or commit, actual commands, environment and limitations.
-- The preserved scripts/check.sh uses the historical shared gate only to reproduce qualification. It is temporary qualification infrastructure, not the intended permanent dependency. Standalone gate and CI acceptance remain DPS-007; do not implement them during M0 adoption.
+- The historical scripts/check.sh is preserved at the exact R1 import commit for historical qualification only. The active gate is independent and uses the committed development lock.
 - Host simulator tests are not firmware, downstream integration, hardware or electrical acceptance. Stop after authorized work and evidence; keep post-MVP scope deferred. No automatic promotion.

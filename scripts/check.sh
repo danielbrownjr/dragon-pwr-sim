@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
-# Standalone fixture gate; no plugin manifest or release workflows exist here.
-set -uo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-if [ -z "${B3D_TOOLING:-}" ] || [ ! -f "$B3D_TOOLING/gate-lib.sh" ]; then
-    echo "Set B3D_TOOLING to an approved lib_bespok3d/tooling directory." >&2
-    exit 2
-fi
-# shellcheck source=/dev/null
-. "$B3D_TOOLING/gate-lib.sh"
-cd "$ROOT" || exit 1
-em_dash_check "$ROOT/dragonpwr_sim" "$ROOT/tests" "$ROOT/scripts" "$ROOT/README.md" "$ROOT/VERIFICATION.md"
-shellcheck_repo "$ROOT/scripts"
-skip_check "manifest origin, workflow pinning, release trigger" "standalone fixture; no manifest or workflows"
-b3d_python_tools
-run_check "ruff" ruff_in_dir "$ROOT" dragonpwr_sim tests
-run_check "mypy" mypy_in_dir "$ROOT" dragonpwr_sim tests
-run_check "pytest" pytest_in_dir "$ROOT" tests
-gate_summary || exit 1
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+python_bin="$(command -v "${PYTHON:-python3.11}")"
+"$python_bin" -c 'import sys; sys.exit(0 if sys.version_info[:2] == (3, 11) else "Python 3.11 required")'
+export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+export PYTHONDONTWRITEBYTECODE=1
+printf '%s\n' 'Dependency closure'
+"$python_bin" -m pip check
+printf '%s\n' 'Rule Zero'
+"$python_bin" scripts/check_rule_zero.py
+printf '%s\n' 'Shellcheck'
+shellcheck_bin="$(dirname -- "$python_bin")/shellcheck"
+"$shellcheck_bin" scripts/*.sh
+printf '%s\n' 'Ruff'
+"$python_bin" -m ruff check dragonpwr_sim tests scripts
+printf '%s\n' 'Mypy'
+"$python_bin" -m mypy dragonpwr_sim tests scripts
+printf '%s\n' 'Unittest'
+"$python_bin" -m unittest discover -s tests -v
+printf '%s\n' 'Pytest'
+"$python_bin" -m pytest -p pytest_timeout -W error -ra tests

@@ -1,0 +1,41 @@
+name: Quality gate
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, Node 24
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6, Node 24
+        with:
+          python-version: "3.11"
+      - name: Install committed lock
+        shell: bash
+        run: |
+          python --version
+          python -m venv "$RUNNER_TEMP/quality-venv"
+          source "$RUNNER_TEMP/quality-venv/bin/activate"
+          python -m pip --version
+          sha256sum requirements-dev.lock
+          python -m pip install --require-hashes --only-binary=:all: --force-reinstall -r requirements-dev.lock
+      - name: Run local gate
+        shell: bash
+        run: |
+          source "$RUNNER_TEMP/quality-venv/bin/activate"
+          python -m ruff --version
+          python -m mypy --version
+          python -m pytest --version
+          shellcheck --version
+          PYTHON="$(command -v python)" bash scripts/check.sh
