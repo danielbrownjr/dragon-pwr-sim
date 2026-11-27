@@ -39,10 +39,12 @@ class FaultTests(HttpFixture):
     def test_timeout_after_apply_without_replay(self) -> None:
         with self.device.lock:
             self.device.command_mode = "timeout"
+        started = time.monotonic()
         with self.assertRaises(TimeoutError):
             self.request("POST", COMMAND, b'{"output":"usb1","on":true}',
                          {"X-Dragon-Auth": "web"}, timeout=0.15)
         status, state = self.request("GET", STATE, timeout=0.75)
+        self.assertLess(time.monotonic() - started, 1.0, "Readback exceeded stall window")
         self.assertEqual(status, 200)
         self.assertIs(state["outputs"]["usb1"], True)
         self.assert_posts([(COMMAND, "usb1", True, True, "response stalled")])
@@ -197,6 +199,8 @@ class ServerLifecycleTests(unittest.TestCase):
                 serving = set(threading.enumerate())
                 idle.connect((LOOPBACK, port))
                 self.wait_for_worker(serving)
+                started = time.monotonic()
+            self.assertLess(time.monotonic() - started, 1.0, "Idle teardown was not prompt")
             self.assertEqual(idle.recv(1), b"")
         self.assert_closed(port)
         self.assert_no_workers(before)
@@ -214,5 +218,7 @@ class ServerLifecycleTests(unittest.TestCase):
                 self.assertIs(self.read_state(port)["outputs"]["usb1"], True)
             finally:
                 connection.close()
+            started = time.monotonic()
+        self.assertLess(time.monotonic() - started, 1.0, "Stall teardown was not prompt")
         self.assert_closed(port)
         self.assert_no_workers(before)

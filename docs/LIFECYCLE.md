@@ -35,10 +35,15 @@ On exit it releases stalled responses, stops accepting, joins the serving
 thread, interrupts active socket reads/writes and closes the listener while
 joining the non-daemon request workers. Tests exercise repeated and concurrent
 ephemeral listeners, exception exit, idle connections and a stalled command.
+Regression tests require idle and stalled-command teardown within one second,
+below the normal socket timeout and stall duration; this is a test threshold,
+not a real-time service guarantee. Readback during a stall is also timed.
 Ports need not be unique across sequential runs, only simultaneously live
 listeners. Clients must close their own sockets. The fixture does not
-guarantee cleanup after a process kill, arbitrary injected Python behavior,
-or a caller holding the device lock indefinitely.
+guarantee cleanup after a process kill or arbitrary injected Python behavior.
+If a request worker is waiting for the device lock, teardown blocks until
+that lock is released. Exiting while the same caller holds the lock can
+therefore deadlock indefinitely. Always release it before context exit.
 
 The only listener address is IPv4 loopback 127.0.0.1. No outbound device client,
 network fault simulation, physical outage, remote administration or real
