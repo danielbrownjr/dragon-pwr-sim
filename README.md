@@ -117,6 +117,11 @@ using allowlisted route labels, output classification and authorization outcome,
 not raw URLs, arbitrary output strings, bodies, or tokens. The bounded log
 holds 1024 events; a nonzero `dropped_events` invalidates a complete-request
 negative assertion. Inspect it only after the relevant request sequence ends.
+Do not automatically replay an ambiguous command. See [fault and lifecycle
+contract](docs/LIFECYCLE.md) for readback, audit and teardown guarantees and
+limitations. Release the fixture lock before making HTTP requests or exiting
+the context. Teardown waits for request workers; holding the lock while a
+worker needs it can deadlock indefinitely.
 
 ## Source and fidelity boundaries
 
